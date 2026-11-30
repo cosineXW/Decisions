@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ 开局 ============ -->
+<main id="screen-title" class="screen">
+  <div class="title-grid">
+    <section class="win win-hero">
+      <header class="win-bar"><span class="win-title" data-t="winStart"></span><span class="win-x" aria-hidden="true">×</span></header>
+      <div class="win-body">
+        <div class="hero-head">
+          <canvas class="px" data-icon="crown" data-scale="4"></canvas>
+          <div>
+            <h1 class="hero-title" id="hero-title"></h1>
+            <p class="hero-sub" id="hero-sub"></p>
+          </div>
+        </div>
+        <form id="start-form" class="start-form" novalidate>
+          <div class="field">
+            <span class="label" data-t="lang"></span>
+            <div class="seg" role="radiogroup">
+              <button type="button" class="seg-btn" data-lang="zh" role="radio">中文</button>
+              <button type="button" class="seg-btn" data-lang="en" role="radio">English</button>
+            </div>
+          </div>
+          <label class="field" for="in-title"><span class="label" data-t="titleLabel"></span><input id="in-title" maxlength="24" autocomplete="off" data-ph="titlePh"></label>
+          <label class="field" for="in-id"><span class="label" data-t="idLabel"></span><input id="in-id" maxlength="24" autocomplete="off" data-ph="idPh"></label>
+          <p id="start-error" class="form-error" role="alert"></p>
+          <button type="submit" class="btn btn-big" data-t="start"></button>
+        </form>
+      </div>
+    </section>
+
+    <section class="win">
+      <header class="win-bar"><span class="win-title" data-t="achWin"></span><span class="win-x" aria-hidden="true">×</span></header>
+      <div class="win-body">
+        <p id="ach-who" class="muted"></p>
+        <div id="ach-grid" class="ach-grid"></div>
+        <p id="ach-detail" class="ach-detail"></p>
+      </div>
+    </section>
+
+    <section class="win">
+      <header class="win-bar"><span class="win-title" data-t="playersWin"></span><span class="win-x" aria-hidden="true">×</span></header>
+      <div class="win-body"><ul id="player-list" class="player-list"></ul></div>
+    </section>
+
+    <section class="win">
+      <header class="win-bar"><span class="win-title" data-t="saveWin"></span><span class="win-x" aria-hidden="true">×</span></header>
+      <div class="win-body stack">
+        <p class="check" data-t="saveBrowser"></p>
+        <p id="folder-status" class="muted small"></p>
+        <div class="row-btns">
+          <button type="button" id="btn-folder" class="btn" data-t="bindFolder"></button>
+          <button type="button" id="btn-export" class="btn" data-t="exportJson"></button>
+          <button type="button" id="btn-import" class="btn" data-t="importJson"></button>
+          <input type="file" id="file-import" accept=".json,application/json" hidden>
+        </div>
+      </div>
+    </section>
+
+    <section class="win">
+      <header class="win-bar"><span class="win-title" data-t="contentWin"></span><span class="win-x" aria-hidden="true">×</span></header>
+      <div class="win-body stack">
+        <p id="content-status"></p>
+        <button type="button" id="drop-zone" class="drop-zone hatch"><span data-t="dropHint"></span></button>
+        <input type="file" id="file-xlsx" accept=".xlsx,.xls" hidden>
+        <button type="button" id="btn-restore" class="btn" data-t="restore"></button>
+        <div id="content-msg" class="content-msg"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ============ 游戏 ============ -->
+<main id="screen-game" class="screen screen-game" hidden>
+  <div class="stats" id="stats"></div>
+
+  <section class="win win-card" id="card">
+    <header class="win-bar"><span class="win-title" id="card-type"></span><span class="win-x" aria-hidden="true">×</span></header>
+    <div class="win-body">
+      <!-- 卡面 -->
+      <div id="card-front">
+        <div class="card-art" id="card-art"></div>
+        <p class="card-who" id="card-who"></p>
+        <p class="card-text" id="card-text"></p>
+        <div class="swipe-hint" id="swipe-hint" aria-hidden="true"></div>
+      </div>
+      <!-- 后果 -->
+      <div id="card-back" hidden>
+        <p class="out-choice" id="out-choice"></p>
+        <p class="out-text" id="out-text"></p>
+        <ul class="out-changes" id="out-changes"></ul>
+        <div class="out-tick" id="out-tick" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="choices" id="choices">
+    <button type="button" class="btn choice" id="btn-L" data-side="L"><span class="arrow">◀</span><span class="lab"></span></button>
+    <button type="button" class="btn choice" id="btn-R" data-side="R"><span class="lab"></span><span class="arrow">▶</span></button>
+    <button type="button" class="btn choice choice-s" id="btn-S" data-side="S" hidden><span class="lab" data-t="silence"></span></button>
+  </div>
+  <div class="choices" id="next-wrap" hidden>
+    <button type="button" class="btn btn-big" id="btn-next"></button>
+  </div>
+
+  <footer class="game-foot">
+    <span id="foot-time"></span>
+    <span id="foot-count"></span>
+    <span id="foot-who"></span>
+  </footer>
+</main>
+
+<!-- ============ 结局与回顾 ============ -->
+<div id="end-layer" class="layer hatch" hidden>
+  <section class="win win-end" role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <header class="win-bar"><span class="win-title" data-t="endWin"></span><span class="win-x" aria-hidden="true">×</span></header>
+    <div class="win-body">
+      <div class="end-head">
+        <canvas class="px" id="end-icon"></canvas>
+        <div>
+          <p class="label" id="end-kind"></p>
+          <h2 class="end-title" id="end-title"></h2>
+        </div>
+      </div>
+      <p class="end-text" id="end-text"></p>
+      <dl class="inv end-stats" id="end-stats"></dl>
+
+      <h3 class="sec" data-t="chartTitle"></h3>
+      <div class="chart-wrap"><canvas id="chart"></canvas></div>
+      <div class="legend" id="legend"></div>
+
+      <h3 class="sec" data-t="choicesTitle"></h3>
+      <ol class="review" id="review"></ol>
+
+      <h3 class="sec" data-t="debatesTitle"></h3>
+      <ul class="debates" id="debates"></ul>
+
+      <div class="question" id="question"></div>
+
+      <h3 class="sec" data-t="achWin"></h3>
+      <div id="end-ach" class="ach-grid"></div>
+      <p id="end-ach-detail" class="ach-detail"></p>
+      <p id="end-deaths" class="end-deaths"></p>
+
+      <div class="row-btns">
+        <button type="button" id="btn-again" class="btn btn-big" data-t="again"></button>
+        <button type="button" id="btn-switch" class="btn" data-t="switchP"></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="drag-veil" class="layer drag-veil" hidden><div class="win"><div class="win-body"><p data-t="dropNow"></p></div></div></div>
+
+<script src="lib/xlsx.full.min.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
