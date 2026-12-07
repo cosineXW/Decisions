@@ -169,14 +169,27 @@
 </html>
 <script>
 if (location.protocol !== "file:") {
-  fetch("content200.xlsx?v=" + Date.now())
-    .then(r => r.ok ? r.blob() : Promise.reject())
+  window.reloadBundledContent = function () {
+    const status = document.getElementById("content-status");
+    const message = document.getElementById("content-msg");
+    const start = document.querySelector('#start-form button[type="submit"]');
+    start.disabled = true;
+    status.textContent = "正在读取仓库中的 contentNEW.xlsx…";
+    message.textContent = "";
+    return fetch(new URL("./contentNEW.xlsx", document.baseURI).href + "?v=" + Date.now())
+    .then(r => r.ok ? r.blob() : Promise.reject(new Error("HTTP " + r.status)))
     .then(blob => {
       const dt = new DataTransfer();
-      dt.items.add(new File([blob], "content.xlsx"));
+      dt.items.add(new File([blob], "contentNEW.xlsx"));
       const input = document.getElementById("file-xlsx");
       input.files = dt.files;
       input.dispatchEvent(new Event("change"));
-    }).catch(() => {});
+    }).catch(error => {
+      status.textContent = "无法读取仓库中的 contentNEW.xlsx";
+      message.textContent = "请确认该文件已提交到 GitHub，且路径位于 index.html 同一目录。";
+      console.error("Failed to load contentNEW.xlsx", error);
+    });
+  };
+  window.reloadBundledContent();
 }
 </script>

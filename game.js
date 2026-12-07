@@ -20,7 +20,7 @@
       imported: "已导入 {n} 位玩家的存档。", importErr: "这个文件不是存档：{msg}",
       contentWin: "内容", contentDefault: "正在用：游戏自带的内容", contentFrom: "正在用：{name}（{date} 载入）",
       dropHint: "把改好的 content.xlsx 拖进窗口，或点这里选择", dropNow: "松手，载入这张表",
-      restore: "恢复默认内容", restored: "已恢复默认内容。",
+      restore: "重新读取仓库表格", restored: "已重新读取仓库表格。",
       loadedOk: "载入成功：{cards} 张卡，{endings} 个结局。", warnTitle: "下面几处看不懂，游戏会跳过它们：",
       loadFail: "这张表没法用：{msg}", noLib: "表格读取库没有加载，确认 lib 文件夹还在。", fatal: "缺少属性或卡片",
       silence: "沉默", silenceOut: "你没有回应。他们自己做了决定。", theyChose: "他们选了：{x}",
@@ -48,7 +48,7 @@
       imported: "Imported saves for {n} players.", importErr: "That file isn't a save: {msg}",
       contentWin: "Content", contentDefault: "Using: built-in content", contentFrom: "Using: {name} (loaded {date})",
       dropHint: "Drop your edited content.xlsx here, or click to choose it", dropNow: "Drop to load this table",
-      restore: "Restore built-in content", restored: "Built-in content restored.",
+      restore: "Reload repository spreadsheet", restored: "Repository spreadsheet reloaded.",
       loadedOk: "Loaded: {cards} cards, {endings} endings.", warnTitle: "These parts couldn't be read and will be skipped:",
       loadFail: "This table can't be used: {msg}", noLib: "The spreadsheet reader didn't load. Check that the lib folder is still there.", fatal: "Attributes or cards are missing",
       silence: "Stay silent", silenceOut: "You did not answer. They decided for themselves.", theyChose: "They chose: {x}",
@@ -189,7 +189,7 @@
   }
 
   // ================= 内容 =================
-  var CONTENT_KEY = "gods.content.v1", content = null, contentInfo = null;
+  var CONTENT_KEY = "gods.content.v1", content = null, contentInfo = null, contentReady = false;
   function isFatal(c) { return !c.vars.length || !c.cards.length; }
   function loadContent() {
     contentInfo = null;
@@ -201,7 +201,7 @@
   }
   function stamp() { var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
   function readXlsx(file) {
-    if (!window.XLSX) { renderContent(t("noLib")); return; }
+    if (!window.XLSX) { contentReady = false; $("#start-form button[type=submit]").disabled = true; renderContent(t("noLib")); return; }
     file.arrayBuffer().then(function (buf) {
       var wb = XLSX.read(buf, { type: "array" }), raw = {};
       wb.SheetNames.forEach(function (n) { if (n !== "说明") raw[n] = XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: "" }); });
@@ -209,9 +209,10 @@
       if (isFatal(c)) throw new Error(t("fatal") + (c.warnings.length ? "（" + c.warnings.slice(0, 3).join("；") + "）" : ""));
       content = c; contentInfo = { name: file.name, date: stamp(), raw: raw };
       try { localStorage.setItem(CONTENT_KEY, JSON.stringify(contentInfo)); } catch (e) {}
+      contentReady = true; $("#start-form button[type=submit]").disabled = false;
       renderTitle();
       renderContent(t("loadedOk", { cards: c.cards.length, endings: Object.keys(c.endings).length }), c.warnings);
-    }).catch(function (e) { renderContent(t("loadFail", { msg: e.message }), []); });
+    }).catch(function (e) { contentReady = false; $("#start-form button[type=submit]").disabled = true; renderContent(t("loadFail", { msg: e.message }), []); });
   }
   function renderContent(note, warnings) {
     $("#content-status").textContent = contentInfo ? t("contentFrom", { name: contentInfo.name, date: contentInfo.date }) : t("contentDefault");
@@ -291,6 +292,7 @@
 
   function startGame(e) {
     if (e) e.preventDefault();
+    if (!contentReady) { $("#content-msg").textContent = t("loadFail", { msg: "contentNEW.xlsx 尚未成功载入" }); return; }
     var title = $("#in-title").value.trim(), id = $("#in-id").value.trim();
     if (!title || !id) { $("#start-error").textContent = t("needBoth"); return; }
     $("#start-error").textContent = "";
@@ -598,6 +600,7 @@
   // ================= 启动 =================
   function init() {
     loadLocal(); loadContent();
+    $("#start-form button[type=submit]").disabled = true;
     var saved = null; try { saved = localStorage.getItem("gods.lang"); } catch (e) {}
     uiLang = saved === "en" ? "en" : "zh";
     $$("canvas[data-icon]").forEach(function (cv) { drawIcon(cv, cv.dataset.icon, Number(cv.dataset.scale) || 2); });
@@ -613,7 +616,7 @@
     $("#file-import").addEventListener("change", function (e) { if (e.target.files[0]) importDB(e.target.files[0]); e.target.value = ""; });
     $("#drop-zone").addEventListener("click", function () { $("#file-xlsx").click(); });
     $("#file-xlsx").addEventListener("change", function (e) { if (e.target.files[0]) readXlsx(e.target.files[0]); e.target.value = ""; });
-    $("#btn-restore").addEventListener("click", function () { try { localStorage.removeItem(CONTENT_KEY); } catch (e) {} loadContent(); renderTitle(); renderContent(t("restored")); });
+    $("#btn-restore").addEventListener("click", function () { if (window.reloadBundledContent) window.reloadBundledContent(); });
 
     $$("#choices .choice").forEach(function (b) {
       b.addEventListener("click", function () { choose(b.dataset.side); });
